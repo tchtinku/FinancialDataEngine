@@ -4,7 +4,11 @@ from pyspark.sql import DataFrame
 from src.ingestion import create_spark, read_dataset, simulate_high_freq_data
 from src.validation import check_missing, check_duplicates, check_numeric_ranges, add_zscore, count_outliers_by_z
 from src.analysis import daily_summary, rolling_metrics
-from src.visualization import plot_price_distribution, plot_volume_over_time
+
+# Import visualization only when needed to avoid matplotlib import issues
+def import_visualization():
+    from src.visualization import plot_price_distribution, plot_volume_over_time
+    return plot_price_distribution, plot_volume_over_time
 
 
 def parse_args() -> argparse.Namespace:
@@ -60,8 +64,14 @@ def run_pipeline(args: argparse.Namespace) -> None:
     daily.write.mode("overwrite").parquet(os.path.join(args.outdir, "daily_summary.parquet"))
 
     if args.plots:
-        plot_price_distribution(df, out_path=os.path.join(args.outdir, "price_distribution.png"))
-        plot_volume_over_time(df, out_path=os.path.join(args.outdir, "volume_over_time.png"))
+        try:
+            plot_price_distribution, plot_volume_over_time = import_visualization()
+            plot_price_distribution(df, out_path=os.path.join(args.outdir, "price_distribution.png"))
+            plot_volume_over_time(df, out_path=os.path.join(args.outdir, "volume_over_time.png"))
+            print("Plots generated successfully")
+        except ImportError as e:
+            print(f"Could not generate plots due to import error: {e}")
+            print("Continuing without plots...")
 
     spark.stop()
 

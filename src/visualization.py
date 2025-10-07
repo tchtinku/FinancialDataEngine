@@ -1,5 +1,7 @@
 from typing import Optional
+import os
 import matplotlib
+# Set backend before importing pyplot to avoid GUI/PIL issues
 matplotlib.use("Agg", force=True)
 import matplotlib.pyplot as plt
 import seaborn as sns
